@@ -2,6 +2,7 @@
 
 from .context import build_context, estimate_tokens
 from .exceptions import AgentMemoryError, RecordNotFoundError, RevertError, ScopeError
+from .io import export_records, import_records
 from .memory import Memory
 from .protocols import MemoryStore, Ranker, Reconciler
 from .rank import RecencyRanker
@@ -50,4 +51,6 @@ __all__ = [
     "__version__",
     "build_context",
     "estimate_tokens",
+    "export_records",
+    "import_records",
 ]

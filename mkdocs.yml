@@ -62,12 +62,16 @@ nav:
       - Storage: guides/storage.md
       - Writing a custom store: guides/custom-store.md
       - Custom reconcilers and rankers: guides/custom-reconciler-ranker.md
+      - Evaluating memory: guides/evaluating-memory.md
+      - Import and export: guides/import-export.md
   - API reference:
       - Memory: reference/memory.md
       - Types: reference/types.md
       - Stores: reference/stores.md
       - Protocols: reference/protocols.md
       - Exceptions: reference/exceptions.md
+      - Evaluation: reference/eval.md
+      - Import and export: reference/io.md
   - Roadmap: roadmap.md
   - Research: research.md
   - Changelog: changelog.md
