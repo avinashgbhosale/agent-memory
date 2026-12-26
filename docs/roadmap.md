@@ -5,9 +5,9 @@ The library is built in four phases. Each phase ends in something usable on its 
 | Phase | Outcome | Status |
 | --- | --- | --- |
 | 1. Core | A working memory you can call from any Python code | Done (0.1.0) |
-| 2. Intelligence | Memories extracted from conversations and found by meaning | Planned |
-| 3. Adapters | Drop-in use from the main agent frameworks and over MCP | Planned |
-| 4. Evaluation and scale | Measure quality on your own data; server-grade stores; portability | Planned |
+| 2. Intelligence | Memories extracted from conversations and found by meaning | Done (0.2.0) |
+| 3. Adapters | Drop-in use from the main agent frameworks and over MCP | Done (0.2.0) |
+| 4. Evaluation and scale | Measure quality on your own data; server-grade stores; portability | Mostly done (0.2.0) |
 
 ## Phase 1: core (done)
 
@@ -19,7 +19,7 @@ The library is built in four phases. Each phase ends in something usable on its 
 - Protocols for stores, reconcilers and rankers.
 - Documentation site, CI on Python 3.10 to 3.13.
 
-## Phase 2: intelligence
+## Phase 2: intelligence (done)
 
 Goal: the agent no longer has to phrase or key memories by hand.
 
@@ -32,7 +32,7 @@ Goal: the agent no longer has to phrase or key memories by hand.
 
 Done when: a transcript can be passed to `observe`, and a paraphrased question recalls the right memory, with tests using a fake model and a fake embedder.
 
-## Phase 3: adapters
+## Phase 3: adapters (done)
 
 Goal: use the library from an existing agent without writing glue code.
 
@@ -40,13 +40,13 @@ Goal: use the library from an existing agent without writing glue code.
 - **LangGraph**: a store implementation and ready-made tools.
 - **AutoGen**: an implementation of its `Memory` protocol.
 - **CrewAI**: a crew memory implementation.
-- **OpenAI Agents SDK**: a `Session` for history plus memory tools.
+- **OpenAI Agents SDK**: memory tools. Its `Session` is ordered chat history, not long-term memory, so no `Session` is provided.
 - **MCP server**: `python -m agent_memory.mcp`, exposing the same operations to any MCP client.
 - Each adapter is an optional extra (`pip install "agent-memory[langgraph]"`) with a pinned version range and its own tests.
 
 Done when: each adapter has a runnable example and a test against the real framework package.
 
-## Phase 4: evaluation and scale
+## Phase 4: evaluation and scale (mostly done)
 
 Goal: know whether memory helps on your data, and run it in production.
 
@@ -58,6 +58,13 @@ Goal: know whether memory helps on your data, and run it in production.
 - Schema migrations and a 1.0 stability commitment.
 
 Done when: the eval command produces a report from a sample log, and the store test suite passes on Postgres and Redis.
+
+Still open in this phase:
+
+- Vector search in `PostgresStore` (pgvector) and `RedisStore`; both are keyword-only today.
+- Mem0 and Graphiti wrappers. Mem0's extraction model does not map cleanly onto exact records, `as_of` queries and the decision log.
+- Redaction hook before a write.
+- Schema migrations and the 1.0 stability commitment.
 
 ## Not planned
 

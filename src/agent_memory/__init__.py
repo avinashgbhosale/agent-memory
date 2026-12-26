@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from .integrations.langgraph import langgraph_tools as langgraph_tools
     from .integrations.openai_agents import openai_agents_tools as openai_agents_tools
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Action",

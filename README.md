@@ -94,7 +94,7 @@ for Claude Desktop and Cursor configuration.
 
 ## Status
 
-Alpha. The core includes the record format, in-memory and SQLite stores, keyword recall, supersession, history, revert and forget. Both built-in stores also support optional [semantic recall](docs/concepts/semantic-recall.md): pass an embedder to combine keyword and vector search. See the [roadmap](docs/roadmap.md) for upcoming work.
+Alpha (0.2.0). Included: the core memory API with in-memory, SQLite, Postgres and Redis stores; optional semantic recall; extraction from conversations and consolidation; `AsyncMemory`; tools for LangGraph, AutoGen, CrewAI, the OpenAI Agents SDK and MCP; an evaluation command; and JSONL, MIF and UMP import/export. See the [roadmap](docs/roadmap.md) for what is still open.
 
 ## Development
 
