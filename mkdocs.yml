@@ -1,0 +1,75 @@
+site_name: agent-memory
+site_url: https://avinashgbhosale.github.io/agent-memory/
+repo_url: https://github.com/avinashgbhosale/agent-memory
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            docstring_style: google
+            members_order: source
+            show_signature_annotations: true
+            separate_signature: true
+            filters: ["!^_"]
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Concepts:
+      - Records and scopes: concepts/records-and-scopes.md
+      - Updates, history and undo: concepts/updates-and-history.md
+      - Recall: concepts/recall.md
+      - Safety: concepts/safety.md
+  - Guides:
+      - Using it in an agent: guides/agent-loop.md
+      - Storage: guides/storage.md
+      - Writing a custom store: guides/custom-store.md
+      - Custom reconcilers and rankers: guides/custom-reconciler-ranker.md
+  - API reference:
+      - Memory: reference/memory.md
+      - Types: reference/types.md
+      - Stores: reference/stores.md
+      - Protocols: reference/protocols.md
+      - Exceptions: reference/exceptions.md
+  - Roadmap: roadmap.md
+  - Research: research.md
+  - Changelog: changelog.md
+
+strict: true
