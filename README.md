@@ -74,7 +74,7 @@ for extraction, model-based reconciliation and consolidation.
 
 ## Status
 
-Alpha. See the [roadmap](docs/roadmap.md) for shipped and planned features.
+Alpha. The core includes the record format, in-memory and SQLite stores, keyword recall, supersession, history, revert and forget. Both built-in stores also support optional [semantic recall](docs/concepts/semantic-recall.md): pass an embedder to combine keyword and vector search. See the [roadmap](docs/roadmap.md) for upcoming work.
 
 ## Development
 

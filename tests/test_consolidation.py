@@ -5,7 +5,17 @@ from datetime import timedelta
 
 import pytest
 
-from agent_memory import Action, ConsolidationResult, Memory, MemoryRecord, Scope, Trust, Verdict
+from agent_memory import (
+    Action,
+    ConsolidationResult,
+    LLMExtractor,
+    Memory,
+    MemoryRecord,
+    MemoryStore,
+    Scope,
+    Trust,
+    Verdict,
+)
 
 from .conftest import FakeClock
 
@@ -114,6 +124,26 @@ def test_no_matching_or_similar_records(memory: Memory) -> None:
     memory.remember(NEAR, scope=SCOPE)
     assert memory.consolidate(scope=SCOPE, kinds=[]) == ConsolidationResult()
     assert memory.consolidate(scope=SCOPE, similarity_threshold=1) == ConsolidationResult()
+
+
+def test_semantic_recall_after_observe_merge_and_revert(
+    store: MemoryStore, clock: FakeClock
+) -> None:
+    extractor = LLMExtractor(lambda _: f'[{{"text":"{BASE}"}}, {{"text":"{NEAR}"}}]')
+    memory = Memory(
+        store, extractor=extractor, embedder=lambda texts: [(1.0, 0.0) for _ in texts], clock=clock
+    )
+    observed = memory.observe([{"role": "user", "content": BASE}], scope=SCOPE)
+    ids = {result.record.id for result in observed}
+    assert len(ids) == 2
+    query = "package manager"
+    assert not store.search(SCOPE, query)
+    assert {record.id for record in memory.recall(query, scope=SCOPE).records} == ids
+
+    (merge,) = memory.consolidate(scope=SCOPE).merged
+    assert [record.id for record in memory.recall(query, scope=SCOPE).records] == [merge.record.id]
+    memory.revert(merge.record.id, scope=SCOPE)
+    assert {record.id for record in memory.recall(query, scope=SCOPE).records} == ids
 
 
 @pytest.mark.parametrize("threshold", [0, -1, 1.1, float("nan")])

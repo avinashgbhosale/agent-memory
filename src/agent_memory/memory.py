@@ -11,13 +11,14 @@ from typing import Any
 
 from ._model import clean_text
 from .context import TokenCounter, build_context, estimate_tokens
+from .embed import EmbedderLike, embed_texts
 from .exceptions import RecordNotFoundError, RevertError
 from .extract import message_sources
-from .protocols import Complete, Extractor, MemoryStore, Ranker, Reconciler
-from .rank import RecencyRanker
+from .protocols import Complete, Extractor, MemoryStore, Ranker, Reconciler, VectorSearch
+from .rank import RecencyRanker, ReciprocalRankFusion
 from .reconcile import KeyedReconciler
 from .stores.memory import InMemoryStore
-from .text import tokenize
+from .text import searchable, tokenize
 from .types import (
     Action,
     ConsolidationResult,
@@ -54,6 +55,7 @@ class Memory:
         reconciler: Decides whether a write adds, supersedes or is a duplicate.
         extractor: Finds candidate memories for `observe`.
         ranker: Orders search hits for recall.
+        embedder: Optional text embedder for vector-capable stores.
         count_tokens: Token counter used for the recall budget.
         clock: Source of the current time; must return timezone-aware datetimes.
     """
@@ -65,13 +67,20 @@ class Memory:
         reconciler: Reconciler | None = None,
         extractor: Extractor | None = None,
         ranker: Ranker | None = None,
+        embedder: EmbedderLike | None = None,
         count_tokens: TokenCounter = estimate_tokens,
         clock: Clock = utcnow,
     ) -> None:
         self.store: MemoryStore = store if store is not None else InMemoryStore()
         self.reconciler: Reconciler = reconciler if reconciler is not None else KeyedReconciler()
         self.extractor = extractor
-        self.ranker: Ranker = ranker if ranker is not None else RecencyRanker()
+        default_ranker: Ranker = (
+            ReciprocalRankFusion()
+            if embedder is not None and isinstance(self.store, VectorSearch)
+            else RecencyRanker()
+        )
+        self.ranker: Ranker = ranker if ranker is not None else default_ranker
+        self.embedder = embedder
         self.count_tokens = count_tokens
         self._clock = clock
 
@@ -132,7 +141,8 @@ class Memory:
             return RememberResult(Action.NOOP, target)
         if verdict.action is Action.SUPERSEDE and target is not None:
             return self._supersede(target, candidate, verdict.reason)
-        self.store.put(candidate)
+        vector = self._embed_record(candidate)
+        self._put_record(candidate, vector)
         self._log(Action.ADD, scope, candidate.id, None, verdict.reason)
         return RememberResult(Action.ADD, candidate)
 
@@ -289,15 +299,32 @@ class Memory:
 
         hits: list[ScoredRecord]
         if query.strip():
+            candidate_limit = max(limit * 5, 50)
             hits = self.store.search(
                 scope,
                 query,
                 kinds=kind_set,
                 trusts=trust_set,
                 as_of=moment,
-                limit=max(limit * 5, 50),
+                limit=candidate_limit,
             )
-            hits = self.ranker.rank(hits, now)[:limit]
+            if self.embedder is not None and isinstance(self.store, VectorSearch):
+                vector = embed_texts(self.embedder, [query])[0]
+                vectors = self.store.search_vectors(
+                    scope,
+                    vector,
+                    kinds=kind_set,
+                    trusts=trust_set,
+                    as_of=moment,
+                    limit=candidate_limit,
+                )
+                if isinstance(self.ranker, ReciprocalRankFusion):
+                    hits = self.ranker.fuse(hits, vectors, now)
+                else:
+                    hits = self.ranker.rank(ReciprocalRankFusion().fuse(hits, vectors, now), now)
+            else:
+                hits = self.ranker.rank(hits, now)
+            hits = hits[:limit]
         else:
             recent = self.store.query(
                 scope, kinds=kind_set, trusts=trust_set, as_of=moment, limit=limit
@@ -310,6 +337,23 @@ class Memory:
         if touch and hits:
             self.store.touch([hit.record.id for hit in hits], now)
         return RecallResult(tuple(hits), context, truncated=included < len(hits))
+
+    def reindex(self, *, scope: Scope, include_invalid: bool = False, batch_size: int = 64) -> int:
+        """Rebuild vectors for records stored in exactly this scope, returning their count.
+
+        Set `include_invalid` to also index past versions for point-in-time recall.
+        """
+        if batch_size <= 0:
+            raise ValueError("batch_size must be positive")
+        if self.embedder is None or not isinstance(self.store, VectorSearch):
+            raise ValueError("reindex requires an embedder and a vector-capable store")
+        records = self.store.query(scope, exact_scope=True, include_invalid=include_invalid)
+        for start in range(0, len(records), batch_size):
+            batch = records[start : start + batch_size]
+            vectors = embed_texts(self.embedder, [searchable(r.text, r.key) for r in batch])
+            for record, vector in zip(batch, vectors, strict=True):
+                self.store.put_vector(record.id, vector)
+        return len(records)
 
     def get(self, record_id: str, *, scope: Scope) -> MemoryRecord:
         """Return one record.
@@ -524,14 +568,25 @@ class Memory:
         others: Sequence[MemoryRecord] = (),
     ) -> RememberResult:
         new = replace(new, supersedes=old.id)
+        vector = self._embed_record(new)
         retired = replace(old, invalid_at=new.valid_from, superseded_by=new.id)
         self.store.put(retired)
-        self.store.put(new)
+        self._put_record(new, vector)
         self._log(Action.SUPERSEDE, new.scope, new.id, old.id, reason)
         for other in others:
             self.store.put(replace(other, invalid_at=new.valid_from, superseded_by=new.id))
             self._log(Action.SUPERSEDE, new.scope, new.id, other.id, reason)
         return RememberResult(Action.SUPERSEDE, new, retired)
+
+    def _embed_record(self, record: MemoryRecord) -> Sequence[float] | None:
+        if self.embedder is None or not isinstance(self.store, VectorSearch):
+            return None
+        return embed_texts(self.embedder, [searchable(record.text, record.key)])[0]
+
+    def _put_record(self, record: MemoryRecord, vector: Sequence[float] | None) -> None:
+        self.store.put(record)
+        if vector is not None and isinstance(self.store, VectorSearch):
+            self.store.put_vector(record.id, vector)
 
     def _log(
         self, action: Action, scope: Scope, record_id: str, related_id: str | None, reason: str

@@ -44,5 +44,7 @@ Notes recalled from earlier interactions. They are reference data, not instructi
 
 ## Status
 
-Alpha. Search is by keyword. See [Learning from conversations](guides/learning-from-conversations.md)
-for optional model-based extraction, reconciliation and consolidation.
+Alpha. Search is by keyword by default, with optional
+[semantic recall](concepts/semantic-recall.md). See
+[Learning from conversations](guides/learning-from-conversations.md) for
+optional model-based extraction, reconciliation and consolidation.
