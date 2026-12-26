@@ -1,10 +1,11 @@
 """Framework-neutral long-term memory for LLM agents."""
 
 from .context import build_context, estimate_tokens
+from .embed import HashingEmbedder, cosine_similarity
 from .exceptions import AgentMemoryError, RecordNotFoundError, RevertError, ScopeError
 from .memory import Memory
-from .protocols import MemoryStore, Ranker, Reconciler
-from .rank import RecencyRanker
+from .protocols import Embedder, MemoryStore, Ranker, Reconciler, VectorSearch
+from .rank import RecencyRanker, ReciprocalRankFusion
 from .reconcile import KeyedReconciler
 from .stores import InMemoryStore, PostgresStore, RedisStore, SQLiteStore
 from .types import (
@@ -27,6 +28,8 @@ __all__ = [
     "Action",
     "AgentMemoryError",
     "Decision",
+    "Embedder",
+    "HashingEmbedder",
     "InMemoryStore",
     "KeyedReconciler",
     "Memory",
@@ -38,6 +41,7 @@ __all__ = [
     "Ranker",
     "RecallResult",
     "RecencyRanker",
+    "ReciprocalRankFusion",
     "Reconciler",
     "RecordNotFoundError",
     "RedisStore",
@@ -48,8 +52,10 @@ __all__ = [
     "ScopeError",
     "ScoredRecord",
     "Trust",
+    "VectorSearch",
     "Verdict",
     "__version__",
     "build_context",
+    "cosine_similarity",
     "estimate_tokens",
 ]

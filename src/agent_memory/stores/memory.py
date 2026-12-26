@@ -9,6 +9,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import datetime
 
+from ..embed import cosine_similarity
 from ..text import searchable, tokenize
 from ..types import Decision, MemoryKind, MemoryRecord, Scope, ScoredRecord, Trust
 
@@ -21,6 +22,7 @@ class InMemoryStore:
 
     def __init__(self) -> None:
         self._records: dict[str, MemoryRecord] = {}
+        self._vectors: dict[str, tuple[float, ...]] = {}
         self._decisions: list[Decision] = []
         self._lock = threading.RLock()
 
@@ -97,6 +99,37 @@ class InMemoryStore:
         hits.sort(key=lambda hit: (hit.score, hit.record.created_at), reverse=True)
         return hits[:limit]
 
+    def put_vector(self, record_id: str, vector: Sequence[float]) -> None:
+        """Attach or replace the vector of an existing record."""
+        with self._lock:
+            if record_id in self._records:
+                self._vectors[record_id] = tuple(vector)
+
+    def search_vectors(
+        self,
+        scope: Scope,
+        vector: Sequence[float],
+        *,
+        kinds: Collection[MemoryKind] | None = None,
+        trusts: Collection[Trust] | None = None,
+        as_of: datetime | None = None,
+        limit: int = 20,
+    ) -> list[ScoredRecord]:
+        """Return records with positive cosine similarity, best first."""
+        with self._lock:
+            candidates = [
+                (record, self._vectors[record.id])
+                for record in self.query(scope, kinds=kinds, trusts=trusts, as_of=as_of)
+                if record.id in self._vectors
+            ]
+        hits = []
+        for record, stored in candidates:
+            score = cosine_similarity(vector, stored)
+            if score > 0:
+                hits.append(ScoredRecord(record, score))
+        hits.sort(key=lambda hit: (hit.score, hit.record.created_at), reverse=True)
+        return hits[:limit]
+
     def successors(self, record_id: str) -> list[MemoryRecord]:
         with self._lock:
             return [record for record in self._records.values() if record.supersedes == record_id]
@@ -112,13 +145,14 @@ class InMemoryStore:
 
     def delete(self, record_ids: Sequence[str]) -> int:
         with self._lock:
+            for record_id in record_ids:
+                self._vectors.pop(record_id, None)
             return sum(1 for record_id in record_ids if self._records.pop(record_id, None))
 
     def delete_scope(self, scope: Scope) -> list[str]:
         with self._lock:
             doomed = [r.id for r in self._records.values() if scope.contains(r.scope)]
-            for record_id in doomed:
-                del self._records[record_id]
+            self.delete(doomed)
             return doomed
 
     def append_decision(self, decision: Decision) -> None:
