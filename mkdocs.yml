@@ -62,8 +62,20 @@ nav:
       - Storage: guides/storage.md
       - Writing a custom store: guides/custom-store.md
       - Custom reconcilers and rankers: guides/custom-reconciler-ranker.md
+  - Integrations:
+      - Async memory: guides/async-memory.md
+      - Framework-neutral tools: guides/memory-tools.md
+      - LangGraph and LangChain: guides/langgraph.md
+      - AutoGen: guides/autogen.md
+      - CrewAI: guides/crewai.md
+      - OpenAI Agents SDK: guides/openai-agents.md
+      - MCP server: guides/mcp.md
   - API reference:
       - Memory: reference/memory.md
+      - AsyncMemory: reference/async-memory.md
+      - Memory tools: reference/tools.md
+      - Framework integrations: reference/integrations.md
+      - MCP server: reference/mcp.md
       - Types: reference/types.md
       - Stores: reference/stores.md
       - Protocols: reference/protocols.md
