@@ -68,6 +68,10 @@ def run_turn(user_id: str, user_message: str) -> str:
 
 Call `memory.remember(...)` wherever your agent learns something worth keeping: from a tool the model can call, or from your own code after a turn.
 
+To learn directly from turns, use `memory.observe(...)` with an extractor. See
+[Learning from conversations](https://avinashgbhosale.github.io/agent-memory/guides/learning-from-conversations/)
+for extraction, model-based reconciliation and consolidation.
+
 ## Status
 
 Alpha. The core includes the record format, in-memory and SQLite stores, keyword recall, supersession, history, revert and forget. Both built-in stores also support optional [semantic recall](docs/concepts/semantic-recall.md): pass an embedder to combine keyword and vector search. See the [roadmap](docs/roadmap.md) for upcoming work.

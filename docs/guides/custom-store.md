@@ -21,7 +21,7 @@ memory = Memory(MyStore())
 | `delete(record_ids)` | Delete permanently; return the count removed. |
 | `delete_scope(scope)` | Delete every record that `scope.contains(record.scope)`; return their ids. |
 | `append_decision(decision)` | Append to the log. |
-| `decisions(scope, ...)` | Return log entries visible from the scope, oldest first. |
+| `decisions(scope, ...)` | Return log entries visible from the scope, oldest first. When filtered by id, match either `record_id` or `related_id`. |
 | `close()` | Release resources. |
 
 ## Rules a store must follow
