@@ -29,8 +29,14 @@ dependencies = []
 
 [project.scripts]
 agent-memory = "agent_memory.cli:main"
+agent-memory-mcp = "agent_memory.mcp:main"
 
 [project.optional-dependencies]
+langgraph = ["langgraph>=1.0,<2", "langchain-core>=1.0,<2"]
+autogen = ["autogen-core>=0.7,<1"]
+crewai = ["crewai>=1.0,<2"]
+openai-agents = ["openai-agents>=0.20,<1"]
+mcp = ["mcp>=2.0,<3"]
 docs = [
     "mkdocs-material>=9.5",
     "mkdocstrings[python]>=0.25",
@@ -68,3 +74,7 @@ python_version = "3.10"
 strict = true
 warn_unused_ignores = true
 files = ["src/agent_memory"]
+
+[[tool.mypy.overrides]]
+module = ["langgraph.*", "langchain_core.*", "autogen_core.*", "crewai.*", "agents.*", "mcp.*"]
+ignore_missing_imports = true

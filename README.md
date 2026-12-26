@@ -72,6 +72,26 @@ To learn directly from turns, use `memory.observe(...)` with an extractor. See
 [Learning from conversations](https://avinashgbhosale.github.io/agent-memory/guides/learning-from-conversations/)
 for extraction, model-based reconciliation and consolidation.
 
+## Integrations
+
+Use [AsyncMemory](https://avinashgbhosale.github.io/agent-memory/guides/async-memory/)
+in asyncio code or [framework-neutral tools](https://avinashgbhosale.github.io/agent-memory/guides/memory-tools/)
+in any tool-calling loop. Optional adapters are available for
+[LangGraph and LangChain](https://avinashgbhosale.github.io/agent-memory/guides/langgraph/),
+[AutoGen](https://avinashgbhosale.github.io/agent-memory/guides/autogen/),
+[CrewAI](https://avinashgbhosale.github.io/agent-memory/guides/crewai/), and the
+[OpenAI Agents SDK](https://avinashgbhosale.github.io/agent-memory/guides/openai-agents/).
+
+To serve memory tools over MCP using a local SQLite database:
+
+```bash
+pip install "agent-memory[mcp]"
+agent-memory-mcp --user alice --db memory.db
+```
+
+See the [MCP guide](https://avinashgbhosale.github.io/agent-memory/guides/mcp/)
+for Claude Desktop and Cursor configuration.
+
 ## Status
 
 Alpha. The core includes the record format, in-memory and SQLite stores, keyword recall, supersession, history, revert and forget. Both built-in stores also support optional [semantic recall](docs/concepts/semantic-recall.md): pass an embedder to combine keyword and vector search. See the [roadmap](docs/roadmap.md) for upcoming work.

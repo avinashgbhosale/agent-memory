@@ -1,5 +1,9 @@
 """Framework-neutral long-term memory for LLM agents."""
 
+from importlib import import_module
+from typing import TYPE_CHECKING
+
+from .async_memory import AsyncMemory
 from .context import build_context, estimate_tokens
 from .embed import HashingEmbedder, cosine_similarity
 from .exceptions import AgentMemoryError, RecordNotFoundError, RevertError, ScopeError
@@ -10,6 +14,7 @@ from .protocols import Complete, Embedder, Extractor, MemoryStore, Ranker, Recon
 from .rank import RecencyRanker, ReciprocalRankFusion
 from .reconcile import KeyedReconciler, LLMReconciler
 from .stores import InMemoryStore, PostgresStore, RedisStore, SQLiteStore
+from .tools import MemoryTools, ToolSpec
 from .types import (
     Action,
     CandidateMemory,
@@ -26,11 +31,19 @@ from .types import (
     Verdict,
 )
 
+if TYPE_CHECKING:
+    from .integrations.autogen import AutoGenMemory as AutoGenMemory
+    from .integrations.crewai import CrewAIStorageBackend as CrewAIStorageBackend
+    from .integrations.langgraph import LangGraphMemoryStore as LangGraphMemoryStore
+    from .integrations.langgraph import langgraph_tools as langgraph_tools
+    from .integrations.openai_agents import openai_agents_tools as openai_agents_tools
+
 __version__ = "0.1.0"
 
 __all__ = [
     "Action",
     "AgentMemoryError",
+    "AsyncMemory",
     "CandidateMemory",
     "Complete",
     "ConsolidationResult",
@@ -46,6 +59,7 @@ __all__ = [
     "MemoryKind",
     "MemoryRecord",
     "MemoryStore",
+    "MemoryTools",
     "PostgresStore",
     "Provenance",
     "Ranker",
@@ -61,6 +75,7 @@ __all__ = [
     "Scope",
     "ScopeError",
     "ScoredRecord",
+    "ToolSpec",
     "Trust",
     "VectorSearch",
     "Verdict",
@@ -71,3 +86,18 @@ __all__ = [
     "export_records",
     "import_records",
 ]
+
+_OPTIONAL_EXPORTS = {
+    "AutoGenMemory": "autogen",
+    "CrewAIStorageBackend": "crewai",
+    "LangGraphMemoryStore": "langgraph",
+    "langgraph_tools": "langgraph",
+    "openai_agents_tools": "openai_agents",
+}
+
+
+def __getattr__(name: str) -> object:
+    module = _OPTIONAL_EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(import_module(f".integrations.{module}", __name__), name)
