@@ -27,6 +27,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.scripts]
+agent-memory = "agent_memory.cli:main"
+
 [project.optional-dependencies]
 docs = [
     "mkdocs-material>=9.5",

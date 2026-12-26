@@ -11,6 +11,7 @@ from typing import Any
 from .context import TokenCounter, build_context, estimate_tokens
 from .embed import EmbedderLike, embed_texts
 from .exceptions import RecordNotFoundError, RevertError
+from .io import export_records, import_records
 from .protocols import MemoryStore, Ranker, Reconciler, VectorSearch
 from .rank import RecencyRanker, ReciprocalRankFusion
 from .reconcile import KeyedReconciler
@@ -367,6 +368,14 @@ class Memory:
     def close(self) -> None:
         """Close the underlying store."""
         self.store.close()
+
+    def export(self, *, scope: Scope, format: str = "jsonl", include_invalid: bool = True) -> str:
+        """Export records visible from scope as native JSONL, MIF or UMP."""
+        return export_records(self, scope=scope, format=format, include_invalid=include_invalid)
+
+    def import_(self, data: str, *, format: str = "jsonl", scope: Scope | None = None) -> int:
+        """Import records by ID, optionally replacing their scopes."""
+        return import_records(self, data, format=format, scope=scope)
 
     def __enter__(self) -> Memory:
         return self
