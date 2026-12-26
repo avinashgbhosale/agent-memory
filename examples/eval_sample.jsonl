@@ -1,0 +1,12 @@
+{"type":"write","text":"I use pnpm as my package manager.","key":"prefs.packages","timestamp":"2026-06-01T10:00:00Z"}
+{"type":"write","text":"The staging dashboard is at staging.example.org.","key":"staging.dashboard","timestamp":"2026-06-01T10:01:00Z"}
+{"type":"probe","query":"Which package manager do I use?","expected_keys":["prefs.packages"],"timestamp":"2026-06-01T10:02:00Z"}
+{"type":"write","text":"I switched to bun as my package manager.","key":"prefs.packages","timestamp":"2026-06-02T10:00:00Z"}
+{"type":"write","text":"The staging deploy failed because a certificate expired.","key":"staging.deploy","kind":"episodic","timestamp":"2026-06-02T10:01:00Z"}
+{"type":"probe","query":"Which package manager do I use now?","expected_substrings":["bun"],"stale_substrings":["use pnpm"],"timestamp":"2026-06-02T10:02:00Z"}
+{"type":"probe","query":"What happened to the staging deploy?","expected_keys":["staging.deploy"],"timestamp":"2026-06-02T10:03:00Z"}
+{"type":"write","text":"My preferred meeting time is 10 a.m.","key":"prefs.meeting","timestamp":"2026-06-02T11:00:00Z"}
+{"type":"write","text":"Before a deploy, run the integration tests.","kind":"procedural","key":"deploy.checklist","timestamp":"2026-06-02T11:01:00Z"}
+{"type":"probe","query":"What do I run before a deploy?","expected_keys":["deploy.checklist"],"max_tokens":100,"timestamp":"2026-06-02T11:02:00Z"}
+{"type":"write","text":"I prefer npm as my package manager.","key":"prefs.packages","scope":{"user":"colleague"},"timestamp":"2026-06-02T11:03:00Z"}
+{"type":"probe","query":"Which package manager do I prefer?","expected_substrings":["npm"],"scope":{"user":"colleague"},"timestamp":"2026-06-02T11:04:00Z"}

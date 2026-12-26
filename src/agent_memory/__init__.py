@@ -4,6 +4,7 @@ from .context import build_context, estimate_tokens
 from .embed import HashingEmbedder, cosine_similarity
 from .exceptions import AgentMemoryError, RecordNotFoundError, RevertError, ScopeError
 from .extract import LLMExtractor
+from .io import export_records, import_records
 from .memory import Memory
 from .protocols import Complete, Embedder, Extractor, MemoryStore, Ranker, Reconciler, VectorSearch
 from .rank import RecencyRanker, ReciprocalRankFusion
@@ -65,4 +66,6 @@ __all__ = [
     "build_context",
     "cosine_similarity",
     "estimate_tokens",
+    "export_records",
+    "import_records",
 ]
