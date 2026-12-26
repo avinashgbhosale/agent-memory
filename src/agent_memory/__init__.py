@@ -6,7 +6,7 @@ from .memory import Memory
 from .protocols import MemoryStore, Ranker, Reconciler
 from .rank import RecencyRanker
 from .reconcile import KeyedReconciler
-from .stores import InMemoryStore, SQLiteStore
+from .stores import InMemoryStore, PostgresStore, RedisStore, SQLiteStore
 from .types import (
     Action,
     Decision,
@@ -33,12 +33,14 @@ __all__ = [
     "MemoryKind",
     "MemoryRecord",
     "MemoryStore",
+    "PostgresStore",
     "Provenance",
     "Ranker",
     "RecallResult",
     "RecencyRanker",
     "Reconciler",
     "RecordNotFoundError",
+    "RedisStore",
     "RememberResult",
     "RevertError",
     "SQLiteStore",
