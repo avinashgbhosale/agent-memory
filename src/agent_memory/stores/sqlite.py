@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import struct
 import threading
 from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from ..embed import cosine_similarity
 from ..text import tokenize
 from ..types import (
     Action,
@@ -50,6 +52,10 @@ CREATE INDEX IF NOT EXISTS records_key ON records (key);
 CREATE INDEX IF NOT EXISTS records_fingerprint ON records (fingerprint);
 CREATE INDEX IF NOT EXISTS records_supersedes ON records (supersedes);
 CREATE VIRTUAL TABLE IF NOT EXISTS records_fts USING fts5(id UNINDEXED, text, key);
+CREATE TABLE IF NOT EXISTS record_vectors (
+    id TEXT PRIMARY KEY,
+    vector BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS decisions (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     id TEXT NOT NULL,
@@ -190,6 +196,44 @@ class SQLiteStore:
             rows = self._db.execute(sql, [match, *params, limit]).fetchall()
         return [ScoredRecord(_to_record(row), max(-float(row["rank"]), 1e-9)) for row in rows]
 
+    def put_vector(self, record_id: str, vector: Sequence[float]) -> None:
+        """Attach or replace the vector of an existing record."""
+        packed = struct.pack(f"<{len(vector)}d", *vector)
+        with self._lock, self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO record_vectors (id, vector) "
+                "SELECT id, ? FROM records WHERE id = ?",
+                (packed, record_id),
+            )
+
+    def search_vectors(
+        self,
+        scope: Scope,
+        vector: Sequence[float],
+        *,
+        kinds: Collection[MemoryKind] | None = None,
+        trusts: Collection[Trust] | None = None,
+        as_of: datetime | None = None,
+        limit: int = 20,
+    ) -> list[ScoredRecord]:
+        """Return records with positive cosine similarity, best first."""
+        where, params = _filters(scope, False, kinds, trusts, as_of, False)
+        sql = (
+            f"SELECT {_COLUMNS}, vector FROM records JOIN record_vectors USING (id) "
+            f"WHERE {' AND '.join(where)}"
+        )
+        with self._lock:
+            rows = self._db.execute(sql, params).fetchall()
+        hits = []
+        for row in rows:
+            packed = row["vector"]
+            stored = struct.unpack(f"<{len(packed) // 8}d", packed)
+            score = cosine_similarity(vector, stored)
+            if score > 0:
+                hits.append(ScoredRecord(_to_record(row), score))
+        hits.sort(key=lambda hit: (hit.score, hit.record.created_at), reverse=True)
+        return hits[:limit]
+
     def successors(self, record_id: str) -> list[MemoryRecord]:
         with self._lock:
             rows = self._db.execute(
@@ -211,6 +255,7 @@ class SQLiteStore:
                 cursor = self._db.execute("DELETE FROM records WHERE id = ?", (record_id,))
                 removed += cursor.rowcount
                 self._db.execute("DELETE FROM records_fts WHERE id = ?", (record_id,))
+                self._db.execute("DELETE FROM record_vectors WHERE id = ?", (record_id,))
             if removed:
                 self._db.execute("INSERT INTO records_fts (records_fts) VALUES ('optimize')")
         return removed
