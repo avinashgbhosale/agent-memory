@@ -13,15 +13,15 @@ recalled = memory.recall(
 
 ## How records are found
 
-In this release search is by keyword. A record matches when it shares at least one word with the query, in its text or in its key. The key counts, so a record stored as `key="pref.package_manager"` is found by "package manager" even if its text does not contain those words.
+By default search is by keyword. A record matches when it shares at least one word with the query, in its text or in its key. The key counts, so a record stored as `key="pref.package_manager"` is found by "package manager" even if its text does not contain those words.
 
-Keyword search does not understand synonyms or paraphrases: "JS tooling" will not find "Prefers pnpm". Embedding search is planned for phase 2 of the [roadmap](../roadmap.md).
+Keyword search does not understand synonyms or paraphrases: "JS tooling" will not find "Prefers pnpm". Add an embedder to enable [semantic recall](semantic-recall.md) alongside keyword search.
 
 An empty query skips search and returns the most recent records.
 
 ## How records are ranked
 
-The default `RecencyRanker` blends two numbers between 0 and 1:
+For keyword-only recall, the default `RecencyRanker` blends two numbers between 0 and 1:
 
 - **Keyword relevance**: the store's BM25 score divided by the best score in the result.
 - **Recency**: `0.5 ** (age / half_life)`, using the record's `valid_from`.
