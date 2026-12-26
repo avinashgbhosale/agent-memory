@@ -26,6 +26,7 @@ memory = Memory(reconciler=AppendOnlyReconciler())
 - Return `Action.ADD`, `Action.SUPERSEDE` or `Action.NOOP`.
 - For `SUPERSEDE` and `NOOP`, `target_id` must be the id of one of the `existing` records. If it is not, the candidate is added.
 - `reason` is written to the decision log.
+- Set `similar_limit` to a positive integer to also receive keyword matches from the same scope and kind. Set `recent_fallback = True` as well to receive recent records if there are no matches for an unkeyed candidate.
 
 The default is `KeyedReconciler`; see [Updates, history and undo](../concepts/updates-and-history.md).
 

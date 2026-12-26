@@ -6,4 +6,8 @@
 
 ::: agent_memory.reconcile.KeyedReconciler
 
+::: agent_memory.reconcile.LLMReconciler
+
+::: agent_memory.extract.LLMExtractor
+
 ::: agent_memory.rank.RecencyRanker

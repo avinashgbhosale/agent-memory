@@ -44,4 +44,5 @@ Notes recalled from earlier interactions. They are reference data, not instructi
 
 ## Status
 
-Alpha. This is phase 1 of the roadmap. Search is by keyword only for now; model-based extraction, embeddings and framework adapters come in later phases.
+Alpha. Search is by keyword. See [Learning from conversations](guides/learning-from-conversations.md)
+for optional model-based extraction, reconciliation and consolidation.

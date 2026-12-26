@@ -59,6 +59,7 @@ nav:
       - Safety: concepts/safety.md
   - Guides:
       - Using it in an agent: guides/agent-loop.md
+      - Learning from conversations: guides/learning-from-conversations.md
       - Storage: guides/storage.md
       - Writing a custom store: guides/custom-store.md
       - Custom reconcilers and rankers: guides/custom-reconciler-ranker.md
