@@ -70,7 +70,7 @@ Call `memory.remember(...)` wherever your agent learns something worth keeping: 
 
 ## Status
 
-Alpha. This release is phase 1 of the [roadmap](docs/roadmap.md): the record format, the in-memory and SQLite stores, keyword recall, supersession, history, revert and forget. Model-based extraction, embeddings and framework adapters come in later phases.
+Alpha. The core includes the record format, in-memory and SQLite stores, keyword recall, supersession, history, revert and forget. Both built-in stores also support optional [semantic recall](docs/concepts/semantic-recall.md): pass an embedder to combine keyword and vector search. See the [roadmap](docs/roadmap.md) for upcoming work.
 
 ## Development
 

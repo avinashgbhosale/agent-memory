@@ -56,6 +56,7 @@ nav:
       - Records and scopes: concepts/records-and-scopes.md
       - Updates, history and undo: concepts/updates-and-history.md
       - Recall: concepts/recall.md
+      - Semantic recall: concepts/semantic-recall.md
       - Safety: concepts/safety.md
   - Guides:
       - Using it in an agent: guides/agent-loop.md

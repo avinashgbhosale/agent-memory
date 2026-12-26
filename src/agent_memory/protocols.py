@@ -1,4 +1,4 @@
-"""Interfaces for the pluggable parts: stores, reconcilers and rankers."""
+"""Interfaces for stores, embedders, reconcilers and rankers."""
 
 from __future__ import annotations
 
@@ -91,6 +91,37 @@ class MemoryStore(Protocol):
 
     def close(self) -> None:
         """Release any resources."""
+        ...
+
+
+@runtime_checkable
+class Embedder(Protocol):
+    """Convert text into vectors in a shared embedding space."""
+
+    def embed(self, texts: Sequence[str]) -> list[Sequence[float]]:
+        """Return one vector per text, in the same order."""
+        ...
+
+
+@runtime_checkable
+class VectorSearch(Protocol):
+    """Optional store capability for similarity search."""
+
+    def put_vector(self, record_id: str, vector: Sequence[float]) -> None:
+        """Attach or replace the vector of an existing record."""
+        ...
+
+    def search_vectors(
+        self,
+        scope: Scope,
+        vector: Sequence[float],
+        *,
+        kinds: Collection[MemoryKind] | None = None,
+        trusts: Collection[Trust] | None = None,
+        as_of: datetime | None = None,
+        limit: int = 20,
+    ) -> list[ScoredRecord]:
+        """Return positive similarity hits, best first, with the same filters as search."""
         ...
 
 
