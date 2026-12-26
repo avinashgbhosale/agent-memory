@@ -14,6 +14,7 @@ from agent_memory import (
     MemoryStore,
     Scope,
     Trust,
+    VectorSearch,
     Verdict,
 )
 
@@ -129,6 +130,8 @@ def test_no_matching_or_similar_records(memory: Memory) -> None:
 def test_semantic_recall_after_observe_merge_and_revert(
     store: MemoryStore, clock: FakeClock
 ) -> None:
+    if not isinstance(store, VectorSearch):
+        pytest.skip("store does not implement VectorSearch")
     extractor = LLMExtractor(lambda _: f'[{{"text":"{BASE}"}}, {{"text":"{NEAR}"}}]')
     memory = Memory(
         store, extractor=extractor, embedder=lambda texts: [(1.0, 0.0) for _ in texts], clock=clock
