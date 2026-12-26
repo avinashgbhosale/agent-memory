@@ -34,8 +34,15 @@ class FakeEmbedder:
         ]
 
 
-def test_semantic_recall_and_filters(store: MemoryStore) -> None:
-    memory = Memory(store, embedder=FakeEmbedder())
+@pytest.fixture
+def vector_store(store: MemoryStore) -> MemoryStore:
+    if not isinstance(store, VectorSearch):
+        pytest.skip("store does not implement VectorSearch")
+    return store
+
+
+def test_semantic_recall_and_filters(vector_store: MemoryStore) -> None:
+    memory = Memory(vector_store, embedder=FakeEmbedder())
     shared = memory.remember("owns a car", scope=ALICE).record
     session = memory.remember(
         "drove a car", scope=SESSION, kind="episodic", trust="external"
@@ -44,7 +51,7 @@ def test_semantic_recall_and_filters(store: MemoryStore) -> None:
     memory.remember("likes tea", scope=ALICE)
 
     assert isinstance(memory.ranker, ReciprocalRankFusion)
-    assert not store.search(SESSION, "automobile")
+    assert not vector_store.search(SESSION, "automobile")
     assert memory.recall("automobile", scope=ALICE).records == (shared,)
     assert {r.id for r in memory.recall("automobile", scope=SESSION).records} == {
         shared.id,
@@ -61,8 +68,8 @@ def test_semantic_recall_and_filters(store: MemoryStore) -> None:
     assert not memory.recall("automobile", scope=SESSION, trusts=[])
 
 
-def test_semantic_recall_tracks_versions(store: MemoryStore) -> None:
-    memory = Memory(store, embedder=FakeEmbedder())
+def test_semantic_recall_tracks_versions(vector_store: MemoryStore) -> None:
+    memory = Memory(vector_store, embedder=FakeEmbedder())
     first = memory.remember("owns a car", scope=ALICE, key="vehicle").record
     second = memory.remember("rents a car", scope=ALICE, key="vehicle").record
     third = memory.replace(second.id, "borrowed a car", scope=ALICE).record
@@ -76,9 +83,9 @@ def test_semantic_recall_tracks_versions(store: MemoryStore) -> None:
     assert [record.id for record in memory.recall("automobile", scope=ALICE).records] == [second.id]
 
 
-def test_forget_deletes_vectors(store: MemoryStore) -> None:
-    assert isinstance(store, VectorSearch)
-    memory = Memory(store, embedder=FakeEmbedder())
+def test_forget_deletes_vectors(vector_store: MemoryStore) -> None:
+    assert isinstance(vector_store, VectorSearch)
+    memory = Memory(vector_store, embedder=FakeEmbedder())
     old = memory.remember("owns a car", scope=ALICE, key="vehicle").record
     current = memory.replace(old.id, "leases a car", scope=ALICE).record
     session = memory.remember("parked the car", scope=SESSION).record
@@ -87,9 +94,9 @@ def test_forget_deletes_vectors(store: MemoryStore) -> None:
     assert memory.forget(old.id, scope=ALICE) == 2
     assert memory.forget_all(scope=ALICE) == 1
     for record in (old, current, session):
-        store.put(record)
-        assert not store.search_vectors(record.scope, (1.0, 0.0), as_of=record.valid_from)
-    assert store.search_vectors(BOB, (1.0, 0.0))[0].record.id == other.id
+        vector_store.put(record)
+        assert not vector_store.search_vectors(record.scope, (1.0, 0.0), as_of=record.valid_from)
+    assert vector_store.search_vectors(BOB, (1.0, 0.0))[0].record.id == other.id
 
 
 def test_sqlite_vectors_persist(tmp_path: Path) -> None:
@@ -100,8 +107,8 @@ def test_sqlite_vectors_persist(tmp_path: Path) -> None:
         assert reopened.recall("automobile", scope=ALICE, touch=False).records == (record,)
 
 
-def test_reindex_existing_records_in_batches(store: MemoryStore) -> None:
-    original = Memory(store)
+def test_reindex_existing_records_in_batches(vector_store: MemoryStore) -> None:
+    original = Memory(vector_store)
     old = original.remember("leased it", scope=ALICE, key="car").record
     current = original.replace(old.id, "owns it", scope=ALICE).record
     another = original.remember("drove it", scope=ALICE, key="car.trip").record
@@ -112,7 +119,7 @@ def test_reindex_existing_records_in_batches(store: MemoryStore) -> None:
         batches.append(list(texts))
         return FakeEmbedder().embed(texts)
 
-    memory = Memory(store, embedder=embed)
+    memory = Memory(vector_store, embedder=embed)
     assert not memory.recall("automobile", scope=ALICE)
     batches.clear()
     assert memory.reindex(scope=BOB) == 0
@@ -154,14 +161,14 @@ def test_store_without_vector_search_remains_keyword_only(store: MemoryStore) ->
         memory.reindex(scope=ALICE)
 
 
-def test_noop_and_empty_query_skip_embedding(store: MemoryStore) -> None:
-    original = Memory(store)
+def test_noop_and_empty_query_skip_embedding(vector_store: MemoryStore) -> None:
+    original = Memory(vector_store)
     record = original.remember("owns a car", scope=ALICE, key="vehicle").record
 
     def wrong_count(texts: Sequence[str]) -> list[Sequence[float]]:
         return []
 
-    memory = Memory(store, embedder=wrong_count)
+    memory = Memory(vector_store, embedder=wrong_count)
     assert memory.remember("owns a car", scope=ALICE, key="vehicle").record == record
     assert memory.recall(" ", scope=ALICE, touch=False).records == (record,)
     with pytest.raises(ValueError, match="one vector per text"):
@@ -193,12 +200,12 @@ def test_reciprocal_rank_fusion() -> None:
         ReciprocalRankFusion(vector_weight=-1)
 
 
-def test_custom_ranker_receives_fused_candidates(store: MemoryStore) -> None:
+def test_custom_ranker_receives_fused_candidates(vector_store: MemoryStore) -> None:
     class ReverseRanker:
         def rank(self, hits: Sequence[ScoredRecord], now: datetime) -> list[ScoredRecord]:
             return list(reversed(hits))
 
-    memory = Memory(store, embedder=FakeEmbedder(), ranker=ReverseRanker())
+    memory = Memory(vector_store, embedder=FakeEmbedder(), ranker=ReverseRanker())
     both = memory.remember("owns an automobile", scope=ALICE).record
     vector_only = memory.remember("owns a car", scope=ALICE).record
     assert memory.recall("automobile", scope=ALICE, limit=1).records == (vector_only,)

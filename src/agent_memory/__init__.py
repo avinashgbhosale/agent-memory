@@ -8,7 +8,7 @@ from .memory import Memory
 from .protocols import Embedder, MemoryStore, Ranker, Reconciler, VectorSearch
 from .rank import RecencyRanker, ReciprocalRankFusion
 from .reconcile import KeyedReconciler
-from .stores import InMemoryStore, SQLiteStore
+from .stores import InMemoryStore, PostgresStore, RedisStore, SQLiteStore
 from .types import (
     Action,
     Decision,
@@ -37,6 +37,7 @@ __all__ = [
     "MemoryKind",
     "MemoryRecord",
     "MemoryStore",
+    "PostgresStore",
     "Provenance",
     "Ranker",
     "RecallResult",
@@ -44,6 +45,7 @@ __all__ = [
     "ReciprocalRankFusion",
     "Reconciler",
     "RecordNotFoundError",
+    "RedisStore",
     "RememberResult",
     "RevertError",
     "SQLiteStore",
