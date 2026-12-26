@@ -53,7 +53,10 @@ restored = memory.revert(record_id, scope=alice)
 
 `revert` takes the current version of a memory, marks it invalid and makes its predecessor current again. The reverted version stays in the history. It raises `RevertError` if the record is not the current version or did not supersede anything.
 
-After a revert, the restored record is treated as having been valid throughout, so `as_of` queries for the reverted period return the restored value.
+For [consolidation](../guides/learning-from-conversations.md), revert the merge's id
+to restore all its predecessors, or revert a retired record's id to make it
+current again. After a revert, a restored record is treated as having been valid
+throughout, so `as_of` queries for the reverted period return the restored value.
 
 ## The decision log
 
@@ -64,7 +67,8 @@ for entry in memory.decisions(scope=alice):
     print(entry.at, entry.action.value, entry.record_id, entry.related_id, entry.reason)
 ```
 
-Entries hold ids and a reason, never the memory text, so the log can be kept after a memory is forgotten.
+Entries hold ids and a reason, not the records themselves. Keep memory text out
+of custom reasons, which remain in the log after a memory is forgotten.
 
 ## Forget
 

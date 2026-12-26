@@ -54,13 +54,14 @@ class Trust(str, Enum):
 
 
 class Action(str, Enum):
-    """What a write, forget or revert did to the store."""
+    """What a write or maintenance operation did to the store."""
 
     ADD = "add"
     SUPERSEDE = "supersede"
     NOOP = "noop"
     FORGET = "forget"
     REVERT = "revert"
+    RETIRE = "retire"
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,18 @@ class Provenance:
 
 
 @dataclass(frozen=True)
+class CandidateMemory:
+    """A fact extracted from conversation turns, before it is stored."""
+
+    text: str
+    kind: MemoryKind = MemoryKind.SEMANTIC
+    key: str | None = None
+    trust: Trust = Trust.AGENT_INFERRED
+    data: dict[str, Any] = field(default_factory=dict)
+    sources: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class MemoryRecord:
     """One stored memory.
 
@@ -167,8 +180,8 @@ class MemoryRecord:
 class Decision:
     """An audit log entry: what happened to which record, and why.
 
-    Decisions never contain memory text, so they survive a forget without
-    retaining the forgotten content.
+    Decisions store ids, not the records themselves. Keep memory text out of
+    custom reasons, which remain in the log after a forget.
     """
 
     id: str
@@ -200,6 +213,14 @@ class RememberResult:
     """The record that now holds the memory: new for add and supersede, existing for no-op."""
     previous: MemoryRecord | None = None
     """The record that was superseded, if any."""
+
+
+@dataclass(frozen=True)
+class ConsolidationResult:
+    """New merged records and records retired for disuse."""
+
+    merged: tuple[RememberResult, ...] = ()
+    retired: tuple[MemoryRecord, ...] = ()
 
 
 @dataclass(frozen=True)

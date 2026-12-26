@@ -1,12 +1,33 @@
-"""Interfaces for the pluggable parts: stores, reconcilers and rankers."""
+"""Interfaces for stores, embedders, reconcilers and rankers."""
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
-from .types import Decision, MemoryKind, MemoryRecord, Scope, ScoredRecord, Trust, Verdict
+from .types import (
+    CandidateMemory,
+    Decision,
+    MemoryKind,
+    MemoryRecord,
+    Scope,
+    ScoredRecord,
+    Trust,
+    Verdict,
+)
+
+Complete = Callable[[str], str]
+"""A function that takes a model prompt and returns the generated text."""
+
+
+@runtime_checkable
+class Extractor(Protocol):
+    """Find durable memories in a sequence of conversation turns."""
+
+    def extract(self, messages: Sequence[Mapping[str, Any]]) -> list[CandidateMemory]:
+        """Return candidates without storing them."""
+        ...
 
 
 @runtime_checkable
@@ -86,7 +107,7 @@ class MemoryStore(Protocol):
     def decisions(
         self, scope: Scope, *, record_id: str | None = None, limit: int | None = None
     ) -> list[Decision]:
-        """Return log entries visible from `scope`, oldest first, optionally for one record."""
+        """Return visible log entries, oldest first, matching either id when filtered."""
         ...
 
     def close(self) -> None:
@@ -94,14 +115,50 @@ class MemoryStore(Protocol):
         ...
 
 
+@runtime_checkable
+class Embedder(Protocol):
+    """Convert text into vectors in a shared embedding space."""
+
+    def embed(self, texts: Sequence[str]) -> list[Sequence[float]]:
+        """Return one vector per text, in the same order."""
+        ...
+
+
+@runtime_checkable
+class VectorSearch(Protocol):
+    """Optional store capability for similarity search."""
+
+    def put_vector(self, record_id: str, vector: Sequence[float]) -> None:
+        """Attach or replace the vector of an existing record."""
+        ...
+
+    def search_vectors(
+        self,
+        scope: Scope,
+        vector: Sequence[float],
+        *,
+        kinds: Collection[MemoryKind] | None = None,
+        trusts: Collection[Trust] | None = None,
+        as_of: datetime | None = None,
+        limit: int = 20,
+    ) -> list[ScoredRecord]:
+        """Return positive similarity hits, best first, with the same filters as search."""
+        ...
+
+
 class Reconciler(Protocol):
-    """Decides what a new candidate record means for the records already stored."""
+    """Decides what a new candidate record means for the records already stored.
+
+    Set `similar_limit` to a positive integer to also receive up to that many
+    keyword matches in the same scope and kind. Also set `recent_fallback` to
+    true to use that limit for recent records when an unkeyed write has no matches.
+    """
 
     def reconcile(self, candidate: MemoryRecord, existing: Sequence[MemoryRecord]) -> Verdict:
         """Rule on the candidate.
 
         `existing` holds the current records in the candidate's exact scope and
-        kind that share its key or its text fingerprint.
+        kind that share its key or its text fingerprint, plus opt-in candidates.
         """
         ...
 
