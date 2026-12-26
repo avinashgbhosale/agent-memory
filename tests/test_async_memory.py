@@ -3,10 +3,22 @@ from __future__ import annotations
 import asyncio
 import inspect
 import threading
+from datetime import timedelta
 
 import pytest
 
-from agent_memory import Action, AsyncMemory, Memory, RecordNotFoundError, Scope, SQLiteStore
+from agent_memory import (
+    Action,
+    AsyncMemory,
+    ConsolidationResult,
+    HashingEmbedder,
+    LLMExtractor,
+    Memory,
+    RecordNotFoundError,
+    Scope,
+    SQLiteStore,
+    Trust,
+)
 
 
 def test_method_signatures() -> None:
@@ -52,6 +64,90 @@ def test_memory_lifecycle(memory: Memory) -> None:
         await async_memory.remember("Prefers npm", scope=scope)
         assert await async_memory.forget_all(scope=scope, reason="reset") == 1
         assert await async_memory.forget_all(scope=scope) == 0
+
+    asyncio.run(run())
+
+
+def test_observe_and_consolidate() -> None:
+    scope = Scope(user="alice")
+    worker_threads: list[int] = []
+
+    def complete(prompt: str) -> str:
+        assert "Prefers pnpm" in prompt
+        worker_threads.append(threading.get_ident())
+        return '[{"text":"Prefers pnpm","sources":[0]}]'
+
+    async def run() -> None:
+        async with AsyncMemory() as memory:
+            with pytest.raises(ValueError, match="requires an extractor"):
+                await memory.observe([], scope=scope)
+
+        async with AsyncMemory(extractor=LLMExtractor(complete)) as memory:
+            assert await memory.observe([], scope=scope) == []
+            assert await memory.consolidate(scope=scope) == ConsolidationResult()
+            with pytest.raises(ValueError, match="similarity_threshold"):
+                await memory.consolidate(scope=scope, similarity_threshold=0)
+
+            (result,) = await memory.observe(
+                [{"role": "user", "content": "Prefers pnpm", "id": "message-1"}],
+                scope=scope,
+                trust=Trust.TOOL_OUTPUT,
+                writer="conversation",
+                sources=("extra",),
+            )
+            assert result.record.trust is Trust.TOOL_OUTPUT
+            assert result.record.provenance.writer == "conversation"
+            assert result.record.provenance.sources == ("extra", "message-1")
+
+            consolidated = await memory.consolidate(
+                scope=scope, kinds=["semantic"], retire_unused_older_than=timedelta(0)
+            )
+            assert [record.id for record in consolidated.retired] == [result.record.id]
+            assert not await memory.recall(scope=scope)
+
+    asyncio.run(run())
+    assert len(worker_threads) == 1 and worker_threads[0] != threading.get_ident()
+
+
+def test_reindex() -> None:
+    scope = Scope(user="alice")
+
+    async def run() -> None:
+        async with AsyncMemory() as memory:
+            with pytest.raises(ValueError, match="requires an embedder"):
+                await memory.reindex(scope=scope)
+
+        async with AsyncMemory(embedder=HashingEmbedder()) as memory:
+            assert await memory.reindex(scope=scope) == 0
+            with pytest.raises(ValueError, match="batch_size must be positive"):
+                await memory.reindex(scope=scope, batch_size=0)
+            result = await memory.remember("Prefers pnpm", scope=scope)
+            await memory.replace(result.record.id, "Prefers bun", scope=scope)
+            assert await memory.reindex(scope=scope) == 1
+            assert await memory.reindex(scope=scope, include_invalid=True, batch_size=1) == 2
+
+    asyncio.run(run())
+
+
+def test_export_and_import() -> None:
+    alice, bob = Scope(user="alice"), Scope(user="bob")
+
+    async def run() -> None:
+        async with AsyncMemory() as source, AsyncMemory() as target:
+            assert await target.import_(await source.export(scope=alice)) == 0
+            with pytest.raises(ValueError, match="unsupported export format"):
+                await source.export(scope=alice, format="unknown")
+            with pytest.raises(ValueError, match="unsupported import format"):
+                await target.import_("", format="unknown")
+
+            previous = await source.remember("Prefers pnpm", scope=alice)
+            current = await source.replace(previous.record.id, "Prefers bun", scope=alice)
+            payload = await source.export(scope=alice, format="ump", include_invalid=False)
+            assert await target.import_(payload, format="ump", scope=bob) == 1
+            assert not await target.recall(scope=alice)
+            record = await target.get(current.record.id, scope=bob)
+            assert record.text == "Prefers bun"
+            assert record.supersedes == previous.record.id
 
     asyncio.run(run())
 

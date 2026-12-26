@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Collection, Iterable, Mapping
-from datetime import datetime
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from datetime import datetime, timedelta
 from typing import Any
 
 from .context import TokenCounter, estimate_tokens
+from .embed import EmbedderLike
 from .memory import Clock, Memory
-from .protocols import MemoryStore, Ranker, Reconciler
+from .protocols import Complete, Extractor, MemoryStore, Ranker, Reconciler
 from .types import (
+    ConsolidationResult,
     Decision,
     MemoryKind,
     MemoryRecord,
@@ -32,7 +34,9 @@ class AsyncMemory:
         memory_or_store: A memory to wrap, or a store for a new memory.
             Defaults to a new memory with an in-memory store.
         reconciler: Reconciler for a new memory.
+        extractor: Extractor for a new memory.
         ranker: Ranker for a new memory.
+        embedder: Embedder for a new memory.
         count_tokens: Token counter for a new memory.
         clock: Clock for a new memory.
     """
@@ -42,7 +46,9 @@ class AsyncMemory:
         memory_or_store: Memory | MemoryStore | None = None,
         *,
         reconciler: Reconciler | None = None,
+        extractor: Extractor | None = None,
         ranker: Ranker | None = None,
+        embedder: EmbedderLike | None = None,
         count_tokens: TokenCounter = estimate_tokens,
         clock: Clock = utcnow,
     ) -> None:
@@ -52,7 +58,9 @@ class AsyncMemory:
             else Memory(
                 memory_or_store,
                 reconciler=reconciler,
+                extractor=extractor,
                 ranker=ranker,
+                embedder=embedder,
                 count_tokens=count_tokens,
                 clock=clock,
             )
@@ -85,6 +93,27 @@ class AsyncMemory:
             valid_from=valid_from,
         )
 
+    async def observe(
+        self,
+        messages: Sequence[Mapping[str, Any]],
+        *,
+        scope: Scope,
+        extractor: Extractor | None = None,
+        trust: Trust | str | None = None,
+        writer: str | None = None,
+        sources: Iterable[str] = (),
+    ) -> list[RememberResult]:
+        """Extract and remember memories from conversation turns."""
+        return await asyncio.to_thread(
+            self.memory.observe,
+            messages,
+            scope=scope,
+            extractor=extractor,
+            trust=trust,
+            writer=writer,
+            sources=sources,
+        )
+
     async def replace(
         self,
         record_id: str,
@@ -106,6 +135,25 @@ class AsyncMemory:
             data=data,
             sources=sources,
             writer=writer,
+        )
+
+    async def consolidate(
+        self,
+        *,
+        scope: Scope,
+        kinds: Collection[MemoryKind | str] | None = None,
+        similarity_threshold: float = 0.85,
+        retire_unused_older_than: timedelta | None = None,
+        complete: Complete | None = None,
+    ) -> ConsolidationResult:
+        """Merge duplicates and optionally retire old, unused records."""
+        return await asyncio.to_thread(
+            self.memory.consolidate,
+            scope=scope,
+            kinds=kinds,
+            similarity_threshold=similarity_threshold,
+            retire_unused_older_than=retire_unused_older_than,
+            complete=complete,
         )
 
     async def recall(
@@ -131,6 +179,14 @@ class AsyncMemory:
             max_tokens=max_tokens,
             as_of=as_of,
             touch=touch,
+        )
+
+    async def reindex(
+        self, *, scope: Scope, include_invalid: bool = False, batch_size: int = 64
+    ) -> int:
+        """Rebuild vectors for records in the scope."""
+        return await asyncio.to_thread(
+            self.memory.reindex, scope=scope, include_invalid=include_invalid, batch_size=batch_size
         )
 
     async def get(self, record_id: str, *, scope: Scope) -> MemoryRecord:
@@ -160,6 +216,18 @@ class AsyncMemory:
     async def close(self) -> None:
         """Close the underlying store."""
         await asyncio.to_thread(self.memory.close)
+
+    async def export(
+        self, *, scope: Scope, format: str = "jsonl", include_invalid: bool = True
+    ) -> str:
+        """Export records visible from the scope."""
+        return await asyncio.to_thread(
+            self.memory.export, scope=scope, format=format, include_invalid=include_invalid
+        )
+
+    async def import_(self, data: str, *, format: str = "jsonl", scope: Scope | None = None) -> int:
+        """Import records by ID, optionally replacing their scopes."""
+        return await asyncio.to_thread(self.memory.import_, data, format=format, scope=scope)
 
     async def __aenter__(self) -> AsyncMemory:
         return self

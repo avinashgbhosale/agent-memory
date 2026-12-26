@@ -25,6 +25,7 @@ Pass an existing `Memory` to wrap it, or pass a store such as
 `SQLiteStore("memory.db")` to construct a new `Memory`. Closing the wrapper
 (including when leaving `async with`) closes the underlying store.
 
-Operations run on worker threads. Custom stores, reconcilers, rankers, and
-callbacks must support that. Await dependent operations in order; canceling an
-await does not stop an operation already running in a worker.
+Operations run on worker threads. Custom stores, reconcilers, rankers,
+extractors, embedders, and other callbacks must support that. Await dependent
+operations in order; canceling an await does not stop an operation already
+running in a worker.
